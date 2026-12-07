@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Orders admin</title>
+<style>
+:root {
+  --bg: #f4f6fb;
+  --card: #ffffff;
+  --ink: #0d1b33;
+  --muted: #5b6b88;
+  --line: #d9e0ee;
+  --primary: #0042AC;
+  --danger: #b42318;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.muted { color: var(--muted); }
+
+.error { min-height: 1.4em; margin: 0.5rem 0 0; color: var(--danger); }
+
+.btn {
+  min-height: 44px;
+  padding: 0.6rem 1.1rem;
+  border: 1px solid var(--primary);
+  border-radius: 10px;
+  background: var(--primary);
+  color: #fff;
+  font: 600 0.95rem/1 inherit;
+  cursor: pointer;
+}
+
+.btn:hover { filter: brightness(1.08); }
+.btn:disabled { opacity: 0.6; cursor: wait; }
+
+.btn.ghost {
+  background: transparent;
+  color: var(--primary);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+input,
+select {
+  min-height: 40px;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+
+/* Login */
+.login-wrap {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+}
+
+.login-card {
+  width: min(380px, 100%);
+  padding: 1.75rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  display: grid;
+  gap: 0.6rem;
+}
+
+.login-card h1 { margin: 0 0 0.4rem; font-size: 1.4rem; }
+
+.login-card label { font-weight: 600; }
+
+.login-card input { width: 100%; }
+
+.login-card .btn { width: 100%; margin-top: 0.4rem; }
+
+/* Dashboard */
+.app { padding: 1.25rem; max-width: 1280px; margin: 0 auto; }
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.top h1 { margin: 0; font-size: 1.5rem; }
+
+.top-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.stat {
+  min-width: 120px;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  color: var(--muted);
+}
+
+.stat strong { color: var(--ink); font-size: 1.1rem; }
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 0.5rem;
+}
+
+.toolbar input[type="search"] {
+  flex: 1 1 240px;
+}
+
+.status-msg { min-height: 1.5em; margin: 0.4rem 0; color: var(--muted); }
+
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 960px;
+}
+
+th, td {
+  padding: 0.7rem 0.8rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  background: #eef2fa;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+tr:last-child td { border-bottom: 0; }
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+td input { width: 100%; min-width: 160px; }
+td select { min-width: 130px; }
+</style>
+</head>
+<body>
+
+<main class="login-wrap" id="login">
+  <form class="login-card" id="login-form">
+    <h1>Orders admin</h1>
+    <label for="pw">Admin password</label>
+    <input id="pw" type="password" autocomplete="current-password" required>
+    <button class="btn" id="login-btn" type="submit">Open orders</button>
+    <p class="error" id="login-error" role="alert"></p>
+  </form>
+</main>
+
+<div class="app" id="app" hidden>
+  <header class="top">
+    <h1>Orders</h1>
+    <div class="top-actions">
+      <span class="muted" id="updated"></span>
+      <button class="btn ghost" id="refresh" type="button">Refresh</button>
+      <button class="btn ghost" id="lock" type="button">Lock</button>
+    </div>
+  </header>
+
+  <section class="stats" id="stats" aria-label="Order counts"></section>
+
+  <div class="toolbar">
+    <input id="search" type="search" placeholder="Search name, phone, city or order ID" aria-label="Search orders">
+    <select id="filter" aria-label="Filter by status"></select>
+  </div>
+  <p class="status-msg" id="status-msg" role="status"></p>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Received</th>
+          <th>Order</th>
+          <th>Customer</th>
+          <th>Delivery</th>
+          <th>Qty</th>
+          <th>Total</th>
+          <th>Status</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // Paste the Apps Script web app URL here (ends in /exec).
+  var API_URL = 'https://script.google.com/macros/s/AKfycbyMpXro8S64PnIgHYC_t5TJ7fpsVOQJcnYBrsixVMn0AjeEGYmOMAcCRagnyp6LbpcdXw/exec';
+  var STATUSES = ['New', 'Confirmed', 'Shipped', 'Delivered', 'Cancelled'];
+
+  // Kept only in memory. Reloading the page locks it again.
+  var adminKey = '';
+  var orders = [];
+
+  function $(id) { return document.getElementById(id); }
+
+  function api(payload) {
+    return fetch(API_URL, {
+      method: 'POST',
+      // text/plain avoids a CORS preflight, which Apps Script does not answer.
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(Object.assign({ key: adminKey }, payload))
+    })
+      .then(function (res) {
+        if (!res.ok) throw new Error('http');
+        return res.json();
+      })
+      .then(function (json) {
+        if (!json || !json.ok) {
+          var err = new Error(json && json.error ? json.error : 'failed');
+          err.code = json && json.error;
+          throw err;
+        }
+        return json;
+      });
+  }
+
+  function setMsg(text) { $('status-msg').textContent = text; }
+
+  function fmtDate(iso) {
+    var d = new Date(iso);
+    return isNaN(d) ? String(iso || '') : d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  }
+
+  function cell(text, cls) {
+    var td = document.createElement('td');
+    if (cls) td.className = cls;
+    td.textContent = text == null ? '' : String(text);
+    return td;
+  }
+
+  function lock() {
+    adminKey = '';
+    orders = [];
+    $('rows').replaceChildren();
+    $('stats').replaceChildren();
+    $('app').hidden = true;
+    $('login').hidden = false;
+    $('pw').focus();
+  }
+
+  function unlock() {
+    $('login').hidden = true;
+    $('app').hidden = false;
+  }
+
+  function renderStats() {
+    var box = $('stats');
+    box.replaceChildren();
+    var counts = {};
+    orders.forEach(function (o) { counts[o.status] = (counts[o.status] || 0) + 1; });
+    STATUSES.forEach(function (s) {
+      var chip = document.createElement('div');
+      chip.className = 'stat';
+      var label = document.createElement('span');
+      label.textContent = s;
+      var num = document.createElement('strong');
+      num.textContent = String(counts[s] || 0);
+      chip.append(label, num);
+      box.appendChild(chip);
+    });
+  }
+
+  function matches(o) {
+    var f = $('filter').value;
+    if (f !== 'all' && o.status !== f) return false;
+    var q = $('search').value.trim().toLowerCase();
+    if (!q) return true;
+    return [o.id, o.name, o.phone, o.city, o.address].join(' ').toLowerCase().indexOf(q) !== -1;
+  }
+
+  function saveField(o, patch, control) {
+    control.disabled = true;
+    api(Object.assign({ action: 'update', id: o.id }, patch))
+      .then(function () {
+        Object.assign(o, patch);
+        renderStats();
+        if (patch.status !== undefined && $('filter').value !== 'all') renderRows();
+        setMsg('Saved ' + o.id + '.');
+      })
+      .catch(function (err) {
+        if (err.code === 'unauthorized') { lock(); return; }
+        setMsg('Could not save ' + o.id + '. The change was not stored.');
+        control.value = patch.status !== undefined ? o.status : (o.notes || '');
+      })
+      .then(function () {
+        if (!$('app').hidden) control.disabled = false;
+      });
+  }
+
+  function buildRow(o) {
+    var tr = document.createElement('tr');
+    tr.appendChild(cell(fmtDate(o.created)));
+    tr.appendChild(cell(o.id, 'mono'));
+
+    var customer = document.createElement('td');
+    var name = document.createElement('strong');
+    name.textContent = o.name;
+    var phone = document.createElement('div');
+    phone.textContent = o.phone;
+    var place = document.createElement('div');
+    place.className = 'muted';
+    place.textContent = [o.city, o.address].filter(Boolean).join(', ');
+    customer.append(name, phone, place);
+    tr.appendChild(customer);
+
+    tr.appendChild(cell(o.delivery));
+    tr.appendChild(cell(o.quantity));
+    tr.appendChild(cell(o.total));
+
+    var statusTd = document.createElement('td');
+    var select = document.createElement('select');
+    select.setAttribute('aria-label', 'Status for ' + o.id);
+    STATUSES.forEach(function (s) {
+      var opt = document.createElement('option');
+      opt.value = s;
+      opt.textContent = s;
+      if (s === o.status) opt.selected = true;
+      select.appendChild(opt);
+    });
+    select.addEventListener('change', function () {
+      saveField(o, { status: select.value }, select);
+    });
+    statusTd.appendChild(select);
+    tr.appendChild(statusTd);
+
+    var notesTd = document.createElement('td');
+    var notes = document.createElement('input');
+    notes.type = 'text';
+    notes.maxLength = 500;
+    notes.value = o.notes || '';
+    notes.setAttribute('aria-label', 'Notes for ' + o.id);
+    notes.addEventListener('change', function () {
+      saveField(o, { notes: notes.value }, notes);
+    });
+    notesTd.appendChild(notes);
+    tr.appendChild(notesTd);
+
+    return tr;
+  }
+
+  function renderRows() {
+    var tbody = $('rows');
+    tbody.replaceChildren();
+    var list = orders.filter(matches);
+    if (!list.length) {
+      setMsg(orders.length ? 'No orders match these filters.' : 'No orders yet.');
+      return;
+    }
+    list.forEach(function (o) { tbody.appendChild(buildRow(o)); });
+    setMsg('Showing ' + list.length + ' of ' + orders.length + ' orders.');
+  }
+
+  function render() {
+    renderStats();
+    renderRows();
+  }
+
+  function load() {
+    var btn = $('refresh');
+    btn.disabled = true;
+    setMsg('Loading orders...');
+    return api({ action: 'list' })
+      .then(function (json) {
+        orders = Array.isArray(json.orders) ? json.orders : [];
+        $('updated').textContent = 'Updated ' + new Date().toLocaleTimeString();
+        render();
+      })
+      .catch(function (err) {
+        if (err.code === 'unauthorized') { lock(); return; }
+        setMsg('Could not load orders. Check your connection and try again.');
+      })
+      .then(function () { btn.disabled = false; });
+  }
+
+  $('login-form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var password = $('pw').value;
+    if (!password) return;
+
+    if (API_URL.indexOf('PASTE_') === 0) {
+      $('login-error').textContent = 'Set API_URL at the top of admin.html first.';
+      return;
+    }
+
+    adminKey = password;
+    var btn = $('login-btn');
+    btn.disabled = true;
+    $('login-error').textContent = '';
+
+    api({ action: 'list' })
+      .then(function (json) {
+        orders = Array.isArray(json.orders) ? json.orders : [];
+        $('pw').value = '';
+        unlock();
+        $('updated').textContent = 'Updated ' + new Date().toLocaleTimeString();
+        render();
+      })
+      .catch(function (err) {
+        adminKey = '';
+        $('login-error').textContent = err.code === 'unauthorized'
+          ? 'Wrong password.'
+          : 'Could not reach the orders service. Check API_URL and try again.';
+      })
+      .then(function () { btn.disabled = false; });
+  });
+
+  $('refresh').addEventListener('click', load);
+  $('lock').addEventListener('click', lock);
+  $('search').addEventListener('input', renderRows);
+  $('filter').addEventListener('change', renderRows);
+
+  var filter = $('filter');
+  var all = document.createElement('option');
+  all.value = 'all';
+  all.textContent = 'All statuses';
+  filter.appendChild(all);
+  STATUSES.forEach(function (s) {
+    var opt = document.createElement('option');
+    opt.value = s;
+    opt.textContent = s;
+    filter.appendChild(opt);
+  });
+
+  $('pw').focus();
+})();
+</script>
+</body>
+</html>
